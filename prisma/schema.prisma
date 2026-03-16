@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Barn {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  users     BarnUser[]
+  horses    Horse[]
+  scheduleItems ScheduleItem[]
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  password     String
+  name         String
+  bio          String?
+  avatarUrl    String?
+  accentColor  String?    @default("#4a7c59")
+  instagram    String?
+  createdAt    DateTime   @default(now())
+  barns        BarnUser[]
+  lessonNotes  LessonNote[] @relation("TrainerNotes")
+  lessonRecipient LessonNote[] @relation("RiderNotes")
+  messages     Message[]  @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+  favoritePhotos UserPhoto[]
+  favoriteVideos UserVideo[]
+}
+
+model BarnUser {
+  id     String   @id @default(cuid())
+  barn   Barn     @relation(fields: [barnId], references: [id])
+  barnId String
+  user   User     @relation(fields: [userId], references: [id])
+  userId String
+  role   Role     @default(RIDER)
+  approved Boolean @default(false)
+
+  @@unique([barnId, userId])
+}
+
+enum Role {
+  ADMIN
+  TRAINER
+  BARN_HAND
+  RIDER
+  OWNER
+  PARENT
+}
+
+model Horse {
+  id            String   @id @default(cuid())
+  barn          Barn     @relation(fields: [barnId], references: [id])
+  barnId        String
+  name          String
+  nickname      String?
+  breed         String?
+  color         String?
+  gender        String?
+  birthYear     Int?
+  photoUrl      String?
+  personality   String?
+  // Full info (trainer/admin/barn hand only)
+  supplements   String?
+  feedingNotes  String?
+  rideFrequency String?
+  blanketNotes  String?
+  privateNotes  String?
+  seniorCare    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  vetChecks     VetCheck[]
+  scheduleItems ScheduleItem[]
+}
+
+model VetCheck {
+  id        String   @id @default(cuid())
+  horse     Horse    @relation(fields: [horseId], references: [id])
+  horseId   String
+  date      DateTime
+  notes     String?
+  nextDue   DateTime?
+  createdAt DateTime @default(now())
+}
+
+model ScheduleItem {
+  id          String       @id @default(cuid())
+  barn        Barn         @relation(fields: [barnId], references: [id])
+  barnId      String
+  horse       Horse?       @relation(fields: [horseId], references: [id])
+  horseId     String?
+  type        ScheduleType
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime?
+  riderName   String?
+  createdAt   DateTime     @default(now())
+  lessonNotes LessonNote[]
+}
+
+enum ScheduleType {
+  RIDE
+  SHOW
+  CHORE
+  FEEDING
+  TRAINING
+  VET
+  OTHER
+}
+
+model LessonNote {
+  id          String       @id @default(cuid())
+  scheduleItem ScheduleItem @relation(fields: [scheduleItemId], references: [id])
+  scheduleItemId String
+  trainer     User         @relation("TrainerNotes", fields: [trainerId], references: [id])
+  trainerId   String
+  rider       User         @relation("RiderNotes", fields: [riderId], references: [id])
+  riderId     String
+  notes       String?
+  videoUrl    String?
+  createdAt   DateTime     @default(now())
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+  senderId   String
+  recipient  User     @relation("ReceivedMessages", fields: [recipientId], references: [id])
+  recipientId String
+  body       String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model UserPhoto {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  url       String
+  caption   String?
+  createdAt DateTime @default(now())
+}
+
+model UserVideo {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  url       String
+  caption   String?
+  createdAt DateTime @default(now())
+}
