@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { AddScheduleModal } from '@/components/add-schedule-modal'
 
 const typeColors: Record<string, string> = {
   RIDE: 'bg-emerald-100 text-emerald-700',
@@ -49,15 +50,17 @@ export default function SchedulePage() {
   const weekDays = getWeekDays(selectedDate)
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-  useEffect(() => {
+  const load = useCallback(() => {
     setLoading(true)
     const dateStr = selectedDate.toISOString().split('T')[0]
     fetch(`/api/schedule?date=${dateStr}`)
       .then(r => r.json())
-      .then(data => setItems(data.items || []))
+      .then(data => setItems(Array.isArray(data) ? data : data.items || []))
       .catch(() => setItems([]))
       .finally(() => setLoading(false))
   }, [selectedDate])
+
+  useEffect(() => { load() }, [load])
 
   const filtered = filter === 'All'
     ? items
@@ -131,10 +134,7 @@ export default function SchedulePage() {
         </div>
       )}
 
-      {/* FAB */}
-      <button className="fixed bottom-20 right-4 w-14 h-14 bg-[#4a7c59] hover:bg-[#3d6649] text-white rounded-full shadow-lg flex items-center justify-center text-2xl transition-colors z-40">
-        +
-      </button>
+      <AddScheduleModal onAdded={load} defaultDate={selectedDate.toISOString().slice(0,10)} />
     </div>
   )
 }
